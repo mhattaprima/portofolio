@@ -289,7 +289,10 @@ function renderPortfolio() {
   const bio = profile.bio || (isDefaultUser ? SITE_CONFIG.defaultBio : `@${username} builds useful software in public.`);
   const location = profile.location || (isDefaultUser ? SITE_CONFIG.defaultLocation : 'GitHub');
   const languages = (data.languages || []).slice(0, 6);
-  const repos = data.repos || [];
+  const hiddenSet = new Set(
+    (isDefaultUser ? SITE_CONFIG.hiddenRepos || [] : []).map((name) => name.toLowerCase()),
+  );
+  const repos = (data.repos || []).filter((repo) => !hiddenSet.has((repo.name || '').toLowerCase()));
   const githubUrl = profile.htmlUrl || `https://github.com/${encodeURIComponent(username)}`;
   const primaryLang = languages[0]?.name || 'Software';
   const roleLine = languages.length

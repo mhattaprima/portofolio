@@ -12,6 +12,8 @@ export const SITE_CONFIG = {
   extraLinks: [],
   // Optional max number of featured projects shown before "Show all repositories"
   featuredLimit: 7,
+  // Repository names to hide from the portfolio UI (case-insensitive)
+  hiddenRepos: ['portofolio'],
   // Client cache lifetime for GitHub API responses (minutes)
   cacheTtlMinutes: 15,
   // Factual fallback notes shown only while a repo's GitHub description is empty

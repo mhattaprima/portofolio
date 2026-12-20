@@ -1,0 +1,21 @@
+{
+  "name": "mhattaprima-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Kinetic Editorial GitHub-connected developer portfolio for Muhammad Hatta (@mhattaprima).",
+  "scripts": {
+    "dev": "vite",
+    "sync:github": "node scripts/sync-github.mjs",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "dompurify": "^3.2.4",
+    "gsap": "^3.12.7",
+    "marked": "^15.0.7"
+  },
+  "devDependencies": {
+    "vite": "^6.3.5"
+  }
+}

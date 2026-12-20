@@ -1,10 +1,8 @@
 {
   "username": "mhattaprima",
-  "syncedAt": "2026-12-20T10:56:40.187Z",
-  "source": "snapshot-merged",
-  "warnings": [
-    "api: 403 rate limit exceeded (https://api.github.com/users/mhattaprima/repos?per_page=100&sort=pushed)"
-  ],
+  "syncedAt": "2026-12-20T11:25:49.496Z",
+  "source": "github-api",
+  "warnings": [],
   "profile": {
     "username": "mhattaprima",
     "name": "Muhammad Hatta",
@@ -13,46 +11,74 @@
     "location": "Indonesia",
     "company": "",
     "websiteUrl": "",
-    "email": "",
+    "email": "m.hattaprima@gmail.com",
     "twitterUsername": "",
     "followers": 1,
     "following": 2,
-    "totalRepos": 4,
+    "totalRepos": 5,
     "totalStars": 0,
     "htmlUrl": "https://github.com/mhattaprima",
-    "createdAt": ""
+    "createdAt": "2026-04-28T12:02:51Z"
   },
+  "socialAccounts": [
+    {
+      "provider": "instagram",
+      "label": "Instagram",
+      "url": "https://www.instagram.com/primehatt_/",
+      "handle": "@primehatt_"
+    }
+  ],
   "languages": [
     {
       "name": "JavaScript",
       "color": "#f1e05a",
-      "percentage": 50
+      "percentage": 52
     },
     {
       "name": "Dart",
       "color": "#00B4AB",
-      "percentage": 31
-    },
-    {
-      "name": "HTML",
-      "color": "#e34c26",
-      "percentage": 9
+      "percentage": 28
     },
     {
       "name": "CSS",
       "color": "#663399",
+      "percentage": 11
+    },
+    {
+      "name": "HTML",
+      "color": "#e34c26",
       "percentage": 8
     },
     {
       "name": "PLpgSQL",
       "color": "#336790",
       "percentage": 1
+    },
+    {
+      "name": "Kotlin",
+      "color": "#A97BFF",
+      "percentage": 1
     }
   ],
   "repos": [
     {
+      "name": "portofolio",
+      "description": "",
+      "language": "JavaScript",
+      "stars": 0,
+      "forks": 0,
+      "url": "https://github.com/mhattaprima/portofolio",
+      "homepage": "",
+      "topics": [],
+      "defaultBranch": "main",
+      "pushedAt": "2026-12-20T11:20:00Z",
+      "createdAt": "2026-12-20T11:14:10Z",
+      "fork": false,
+      "pinned": false
+    },
+    {
       "name": "AutoPas",
-      "description": "Mobile workshop cashier app (Flutter, Supabase, WhatsApp wa.me) for Teaching Factory TKRO SMK Negeri Pasirian (Widya Margatama).",
+      "description": "",
       "language": "Dart",
       "stars": 0,
       "forks": 0,
@@ -60,14 +86,14 @@
       "homepage": "",
       "topics": [],
       "defaultBranch": "main",
-      "pushedAt": "",
-      "createdAt": "",
+      "pushedAt": "2026-12-20T10:26:12Z",
+      "createdAt": "2026-12-20T10:14:08Z",
       "fork": false,
       "pinned": true
     },
     {
       "name": "archipelago-hatta",
-      "description": "Archipelago Hatta — interactive 3D paper-cut island portfolio built with Three.js and Vite.",
+      "description": "",
       "language": "JavaScript",
       "stars": 0,
       "forks": 0,
@@ -75,14 +101,14 @@
       "homepage": "",
       "topics": [],
       "defaultBranch": "main",
-      "pushedAt": "",
-      "createdAt": "",
+      "pushedAt": "2026-12-16T02:18:58Z",
+      "createdAt": "2026-12-16T02:18:12Z",
       "fork": false,
       "pinned": true
     },
     {
       "name": "web-blynk",
-      "description": "ESP8266 relay control web interface for IoT switching.",
+      "description": "",
       "language": "HTML",
       "stars": 0,
       "forks": 0,
@@ -90,14 +116,14 @@
       "homepage": "",
       "topics": [],
       "defaultBranch": "main",
-      "pushedAt": "",
-      "createdAt": "",
+      "pushedAt": "2026-05-05T13:29:15Z",
+      "createdAt": "2026-05-05T13:28:56Z",
       "fork": false,
       "pinned": true
     },
     {
       "name": "Biodata-Alkhawarizmi",
-      "description": "Static web biography showcase covering Al-Khawarizmi, algebra, Arabic numerals, Baghdad, and Bayt al-Hikma.",
+      "description": "",
       "language": "CSS",
       "stars": 0,
       "forks": 0,
@@ -105,8 +131,8 @@
       "homepage": "",
       "topics": [],
       "defaultBranch": "main",
-      "pushedAt": "",
-      "createdAt": "",
+      "pushedAt": "2026-04-28T12:06:32Z",
+      "createdAt": "2026-04-28T12:03:17Z",
       "fork": false,
       "pinned": true
     }
@@ -118,7 +144,7 @@
     "Biodata-Alkhawarizmi"
   ],
   "contributions": {
-    "totalContributions": 19,
+    "totalContributions": 20,
     "streak": {
       "current": 1,
       "longest": 1,
@@ -1948,7 +1974,7 @@
       {
         "date": "2026-12-20",
         "level": 4,
-        "count": 9
+        "count": 10
       }
     ]
   }

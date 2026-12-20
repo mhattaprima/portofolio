@@ -17,7 +17,40 @@ const LANGUAGE_COLORS = {
   Shell: '#89e051',
 };
 
-const cacheKey = (username) => `gh_portfolio_cache_v1_${username.toLowerCase()}`;
+const cacheKey = (username) => `gh_portfolio_cache_v2_${username.toLowerCase()}`;
+
+function normalizeSocialAccount(item) {
+  const url = String(item?.url || '').trim();
+  if (!/^https?:\/\//i.test(url)) return null;
+  const providerRaw = String(item?.provider || 'generic').toLowerCase();
+  const host = url.toLowerCase();
+  let provider = providerRaw;
+  if (provider === 'generic') {
+    if (host.includes('instagram.com')) provider = 'instagram';
+    else if (host.includes('linkedin.com')) provider = 'linkedin';
+    else if (host.includes('twitter.com') || host.includes('x.com')) provider = 'twitter';
+    else if (host.includes('youtube.com')) provider = 'youtube';
+    else if (host.includes('tiktok.com')) provider = 'tiktok';
+    else if (host.includes('facebook.com')) provider = 'facebook';
+    else provider = 'website';
+  }
+  const cleanPath = url.replace(/^https?:\/\/(www\.)?[^/]+\/?/i, '').replace(/\/+$/, '');
+  const labelMap = {
+    instagram: 'Instagram',
+    linkedin: 'LinkedIn',
+    twitter: 'X',
+    youtube: 'YouTube',
+    tiktok: 'TikTok',
+    facebook: 'Facebook',
+    website: 'Website',
+  };
+  return {
+    provider,
+    label: item?.label || labelMap[provider] || provider.charAt(0).toUpperCase() + provider.slice(1),
+    url,
+    handle: item?.handle || (cleanPath ? `@${cleanPath.replace(/^@/, '').replace(/^(in|channel)\//i, '')}` : url),
+  };
+}
 
 export function compactNumber(value) {
   return new Intl.NumberFormat('en', {
@@ -94,6 +127,7 @@ function normalizeSnapshot(raw, requestedUsername) {
     syncedAt: raw.syncedAt || null,
     source: raw.source || 'snapshot',
     profile: raw.profile,
+    socialAccounts: (raw.socialAccounts || []).map(normalizeSocialAccount).filter(Boolean),
     languages: raw.languages || [],
     repos: (raw.repos || []).map((r) => ({
       ...r,
@@ -119,13 +153,16 @@ async function fetchSnapshot(username) {
 }
 
 async function fetchLiveGitHub(username, snapshot) {
-  const [userRes, reposRes] = await Promise.all([
+  const [userRes, reposRes, socialsRes] = await Promise.all([
     fetch(`https://api.github.com/users/${encodeURIComponent(username)}`, {
       headers: { Accept: 'application/vnd.github+json' },
     }),
     fetch(`https://api.github.com/users/${encodeURIComponent(username)}/repos?per_page=100&sort=pushed`, {
       headers: { Accept: 'application/vnd.github+json' },
     }),
+    fetch(`https://api.github.com/users/${encodeURIComponent(username)}/social_accounts`, {
+      headers: { Accept: 'application/vnd.github+json' },
+    }).catch(() => null),
   ]);
 
   if (userRes.status === 404) {
@@ -141,6 +178,13 @@ async function fetchLiveGitHub(username, snapshot) {
   }
 
   const [userData, repoList] = await Promise.all([userRes.json(), reposRes.json()]);
+  let socialAccounts = snapshot?.socialAccounts || [];
+  if (socialsRes?.ok) {
+    const rawSocials = await socialsRes.json().catch(() => null);
+    if (Array.isArray(rawSocials)) {
+      socialAccounts = rawSocials.map(normalizeSocialAccount).filter(Boolean);
+    }
+  }
   const pinnedSet = new Set(snapshot?.repos?.filter((r) => r.pinned).map((r) => r.name) || []);
 
   const repos = repoList
@@ -183,7 +227,7 @@ async function fetchLiveGitHub(username, snapshot) {
       location: userData.location || '',
       company: userData.company || '',
       websiteUrl: userData.blog || '',
-      email: userData.email || '',
+      email: userData.email || snapshot?.profile?.email || '',
       twitterUsername: userData.twitter_username || '',
       followers: userData.followers || 0,
       following: userData.following || 0,
@@ -192,6 +236,7 @@ async function fetchLiveGitHub(username, snapshot) {
       htmlUrl: userData.html_url || `https://github.com/${username}`,
       createdAt: userData.created_at || '',
     },
+    socialAccounts,
     languages,
     repos,
     contributions: snapshot?.contributions || {

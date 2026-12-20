@@ -254,12 +254,55 @@ async function fetchLanguagesFromRepos(repos) {
     }));
 }
 
+function normalizeSocialAccount(item) {
+  const url = String(item?.url || '').trim();
+  if (!/^https?:\/\//i.test(url)) return null;
+  const providerRaw = String(item?.provider || 'generic').toLowerCase();
+  const host = url.toLowerCase();
+  let provider = providerRaw;
+  if (provider === 'generic') {
+    if (host.includes('instagram.com')) provider = 'instagram';
+    else if (host.includes('linkedin.com')) provider = 'linkedin';
+    else if (host.includes('twitter.com') || host.includes('x.com')) provider = 'twitter';
+    else if (host.includes('youtube.com')) provider = 'youtube';
+    else if (host.includes('tiktok.com')) provider = 'tiktok';
+    else if (host.includes('facebook.com')) provider = 'facebook';
+    else provider = 'website';
+  }
+  const cleanPath = url.replace(/^https?:\/\/(www\.)?[^/]+\/?/i, '').replace(/\/+$/, '');
+  const labelMap = {
+    instagram: 'Instagram',
+    linkedin: 'LinkedIn',
+    twitter: 'X',
+    youtube: 'YouTube',
+    tiktok: 'TikTok',
+    facebook: 'Facebook',
+    website: 'Website',
+  };
+  return {
+    provider,
+    label: labelMap[provider] || provider.charAt(0).toUpperCase() + provider.slice(1),
+    url,
+    handle: cleanPath ? `@${cleanPath.replace(/^@/, '').replace(/^(in|channel)\//i, '')}` : url,
+  };
+}
+
+async function fetchSocialAccounts() {
+  try {
+    const raw = await fetchJson(`https://api.github.com/users/${encodeURIComponent(username)}/social_accounts`);
+    return Array.isArray(raw) ? raw.map(normalizeSocialAccount).filter(Boolean) : [];
+  } catch {
+    return null;
+  }
+}
+
 async function run() {
   const existing = await readExistingSnapshot();
   const warnings = [];
 
   let contributions = existing?.contributions || { totalContributions: 0, streak: { current: 0, longest: 0, totalDays: 0 }, days: [] };
   let pinnedNames = existing?.pinnedNames || [];
+  let socialAccounts = existing?.socialAccounts || [];
   try {
     const freshContrib = await fetchContributions();
     contributions = {
@@ -270,6 +313,13 @@ async function run() {
     if (freshContrib.pinnedNames?.length) pinnedNames = freshContrib.pinnedNames;
   } catch (err) {
     warnings.push(`contributions: ${err.message}`);
+  }
+
+  const freshSocials = await fetchSocialAccounts();
+  if (freshSocials) {
+    socialAccounts = freshSocials;
+  } else {
+    warnings.push('social_accounts: unavailable');
   }
 
   let profile = existing?.profile || null;
@@ -312,7 +362,7 @@ async function run() {
       location: userData.location || '',
       company: userData.company || '',
       websiteUrl: userData.blog || '',
-      email: userData.email || '',
+      email: userData.email || existing?.profile?.email || '',
       twitterUsername: userData.twitter_username || '',
       followers: userData.followers || 0,
       following: userData.following || 0,
@@ -333,6 +383,7 @@ async function run() {
     source,
     warnings,
     profile,
+    socialAccounts,
     languages,
     repos,
     pinnedNames,
@@ -342,7 +393,7 @@ async function run() {
   await mkdir(dirname(OUT_FILE), { recursive: true });
   await writeFile(OUT_FILE, `${JSON.stringify(output, null, 2)}\n`, 'utf8');
   console.log(
-    `[sync-github] Wrote ${OUT_FILE} (source=${source}, repos=${repos.length}, contributions=${contributions.totalContributions}, days=${contributions.days?.length || 0})`,
+    `[sync-github] Wrote ${OUT_FILE} (source=${source}, repos=${repos.length}, socials=${socialAccounts.length}, contributions=${contributions.totalContributions}, days=${contributions.days?.length || 0})`,
   );
   if (warnings.length) {
     console.warn(`[sync-github] Warnings: ${warnings.join(' | ')}`);

@@ -296,10 +296,49 @@ function renderPortfolio() {
     ? `Developer / ${languages.slice(0, 2).map((l) => l.name).join(' and ')}`
     : 'Developer and open source builder';
   const email = SITE_CONFIG.contactEmail || profile.email || '';
-  const contactHref = email ? `mailto:${email}` : githubUrl;
+  const contactHref = email ? `mailto:${email}?subject=${encodeURIComponent("Let's work together!")}` : githubUrl;
   const copyValue = email || githubUrl;
   const copyDisplay = email || `@${username}`;
   const contributions = data.contributions || { totalContributions: 0, streak: { current: 0, longest: 0, totalDays: 0 }, days: [] };
+  const socialAccounts = (data.socialAccounts || []).slice();
+  if (profile.twitterUsername && !socialAccounts.some((s) => s.provider === 'twitter')) {
+    socialAccounts.push({
+      provider: 'twitter',
+      label: 'X',
+      url: `https://x.com/${encodeURIComponent(profile.twitterUsername)}`,
+      handle: `@${profile.twitterUsername}`,
+    });
+  }
+  if (profile.websiteUrl && /^https?:\/\//i.test(profile.websiteUrl) && !socialAccounts.some((s) => s.url === profile.websiteUrl)) {
+    socialAccounts.push({
+      provider: 'website',
+      label: 'Website',
+      url: profile.websiteUrl,
+      handle: profile.websiteUrl.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, ''),
+    });
+  }
+
+  const socialIcon = (provider) => {
+    if (provider === 'instagram') return icons.instagram(15);
+    if (provider === 'linkedin') return icons.linkedin(15);
+    if (provider === 'mail') return icons.mail(15);
+    if (provider === 'github') return icons.github(15);
+    return icons.globe(15);
+  };
+
+  const contactSocialLinks = [
+    ...(email
+      ? [{ provider: 'mail', label: 'Email', handle: email, url: `mailto:${email}`, external: false }]
+      : []),
+    ...socialAccounts.map((s) => ({
+      provider: s.provider,
+      label: s.label,
+      handle: s.handle,
+      url: s.url,
+      external: true,
+    })),
+    { provider: 'github', label: 'GitHub', handle: `@${username}`, url: githubUrl, external: true },
+  ];
 
   const statusText = status === 'live' ? 'Live GitHub' : status === 'cached' ? 'Synced' : 'Snapshot';
   const syncAge = data.syncedAt ? `Last synced ${new Date(data.syncedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}` : 'Sync from GitHub';
@@ -340,16 +379,16 @@ function renderPortfolio() {
   const uniqueLangs = [...new Set(repos.map((r) => r.language || 'Other'))];
   const showControls = repos.length > 4;
 
-  const footerPills = [
-    rollingPill('GITHUB', { href: githubUrl }),
-    rollingPill('PROFILE', { href: githubUrl }),
-    rollingPill('REPOSITORIES', { href: `${githubUrl}?tab=repositories` }),
-    ...(profile.websiteUrl && /^https?:\/\//i.test(profile.websiteUrl)
-      ? [rollingPill('WEBSITE', { href: profile.websiteUrl })]
-      : profile.twitterUsername
-        ? [rollingPill('X / TWITTER', { href: `https://x.com/${encodeURIComponent(profile.twitterUsername)}` })]
-        : [rollingPill('PROJECTS', { href: `${githubUrl}?tab=repositories` })]),
-  ].join('');
+  const footerItems = [
+    ...(email ? [{ label: 'EMAIL', href: `mailto:${email}`, blank: false }] : []),
+    ...socialAccounts.map((s) => ({ label: s.label.toUpperCase(), href: s.url, blank: true })),
+    { label: 'GITHUB', href: githubUrl, blank: true },
+    { label: 'REPOSITORIES', href: `${githubUrl}?tab=repositories`, blank: true },
+  ].slice(0, 4);
+
+  const footerPills = footerItems
+    .map((item) => rollingPill(item.label, { href: item.href, targetBlank: item.blank }))
+    .join('');
 
   const marqueeText = 'LET’S TALK — LET’S COLLABORATE — SAY HELLO — BUILD SOMETHING TOGETHER?';
   const indexLabel = `01 / ${String(Math.max(repos.length, 1)).padStart(2, '0')}`;
@@ -549,6 +588,23 @@ function renderPortfolio() {
           <span class="contact__copy-pill" data-copy-pill aria-live="polite">
             ${icons.copy(12)} <span data-copy-label>Click to copy</span>
           </span>
+          <div class="contact__socials" aria-label="Connected social media links">
+            ${contactSocialLinks
+              .map(
+                (item) => `
+                <a
+                  class="contact__social-link"
+                  href="${escapeHtml(item.url)}"
+                  ${item.external ? 'target="_blank" rel="noopener noreferrer"' : ''}
+                >
+                  ${socialIcon(item.provider)}
+                  <span class="contact__social-label">${escapeHtml(item.label)}</span>
+                  <span class="contact__social-handle">${escapeHtml(item.handle)}</span>
+                  ${item.external ? icons.arrowUpRight(13) : ''}
+                </a>`,
+              )
+              .join('')}
+          </div>
         </div>
       </section>
 

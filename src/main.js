@@ -343,7 +343,7 @@ function renderPortfolio() {
     { provider: 'github', label: 'GitHub', handle: `@${username}`, url: githubUrl, external: true },
   ];
 
-  const statusText = status === 'live' ? 'Live GitHub' : status === 'cached' ? 'Synced' : 'Snapshot';
+  const statusText = status === 'live' ? 'Live GitHub' : 'Synced';
   const syncAge = data.syncedAt ? `Last synced ${new Date(data.syncedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}` : 'Sync from GitHub';
 
   const activityRows = [
@@ -416,7 +416,7 @@ function renderPortfolio() {
             data-action="sync-now"
             title="${escapeHtml(syncAge)} — click to refresh from GitHub"
           >
-            <span class="nav__status-dot ${status === 'live' || status === 'cached' ? 'is-live' : ''}"></span>
+            <span class="nav__status-dot ${!warning ? 'is-live' : ''}"></span>
             <span class="nav__status-text">${escapeHtml(statusText)}</span>
             ${icons.refresh(12)}
           </button>

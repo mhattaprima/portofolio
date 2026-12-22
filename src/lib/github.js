@@ -18,6 +18,54 @@ const LANGUAGE_COLORS = {
 };
 
 const cacheKey = (username) => `gh_portfolio_cache_v2_${username.toLowerCase()}`;
+const RATE_LIMIT_KEY = 'gh_portfolio_ratelimit_reset_v1';
+const DEFAULT_COOLDOWN_MS = 15 * 60 * 1000;
+
+function readRateLimitReset() {
+  try {
+    const raw = localStorage.getItem(RATE_LIMIT_KEY);
+    if (!raw) return 0;
+    const resetAt = Number(raw);
+    if (!Number.isFinite(resetAt) || resetAt <= Date.now()) {
+      localStorage.removeItem(RATE_LIMIT_KEY);
+      return 0;
+    }
+    return resetAt;
+  } catch {
+    return 0;
+  }
+}
+
+function writeRateLimitReset(resetHeader) {
+  const parsedSec = Number(resetHeader);
+  const headerMs = Number.isFinite(parsedSec) && parsedSec > 0 ? parsedSec * 1000 : 0;
+  const resetAt = headerMs > Date.now() ? headerMs : Date.now() + DEFAULT_COOLDOWN_MS;
+  try {
+    localStorage.setItem(RATE_LIMIT_KEY, String(resetAt));
+  } catch {
+    // Ignore storage quota errors
+  }
+  return resetAt;
+}
+
+function clearRateLimitReset() {
+  try {
+    localStorage.removeItem(RATE_LIMIT_KEY);
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function formatResetTime(resetAt) {
+  try {
+    return new Date(resetAt).toLocaleTimeString('en-GB', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return '';
+  }
+}
 
 function normalizeSocialAccount(item) {
   const url = String(item?.url || '').trim();
@@ -172,8 +220,16 @@ async function fetchLiveGitHub(username, snapshot) {
   }
 
   if (!userRes.ok || !reposRes.ok) {
+    const isRateLimited = userRes.status === 403 || reposRes.status === 403;
     const err = new Error(`GitHub API returned ${userRes.status}/${reposRes.status}.`);
-    err.code = userRes.status === 403 || reposRes.status === 403 ? 'RATE_LIMITED' : 'API_ERROR';
+    err.code = isRateLimited ? 'RATE_LIMITED' : 'API_ERROR';
+    if (isRateLimited) {
+      const resetHeader =
+        (userRes.status === 403 && userRes.headers.get('x-ratelimit-reset')) ||
+        (reposRes.status === 403 && reposRes.headers.get('x-ratelimit-reset')) ||
+        '';
+      err.resetAt = writeRateLimitReset(resetHeader);
+    }
     throw err;
   }
 
@@ -249,25 +305,56 @@ async function fetchLiveGitHub(username, snapshot) {
 
 export async function loadGitHubPortfolio(username, { force = false } = {}) {
   const snapshot = await fetchSnapshot(username);
+  const cached = readCache(username);
 
   if (!force) {
-    const cached = readCache(username);
-    if (cached) {
+    const cachedTs = Date.parse(cached?.syncedAt || '') || 0;
+    const snapshotTs = Date.parse(snapshot?.syncedAt || '') || 0;
+    if (cached && (!snapshot || cachedTs >= snapshotTs)) {
       return { data: cached, status: 'cached', warning: null };
     }
+    if (snapshot) {
+      return { data: snapshot, status: 'snapshot', warning: null };
+    }
+  }
+
+  const resetAt = readRateLimitReset();
+  if (resetAt > Date.now()) {
+    const resetTime = formatResetTime(resetAt);
+    const cooldownMessage = resetTime
+      ? `Live refresh is rate limited until ${resetTime}. Showing synced snapshot.`
+      : 'Live refresh is rate limited right now. Showing synced snapshot.';
+    if (snapshot) {
+      return { data: snapshot, status: 'snapshot', warning: force ? cooldownMessage : null };
+    }
+    if (cached) {
+      return { data: cached, status: 'cached', warning: force ? cooldownMessage : null };
+    }
+    const err = new Error(
+      resetTime
+        ? `GitHub API rate limit reached. Try again after ${resetTime}.`
+        : 'GitHub API rate limit reached. Please try again later.',
+    );
+    err.code = 'RATE_LIMITED';
+    err.resetAt = resetAt;
+    throw err;
   }
 
   try {
     const live = await fetchLiveGitHub(username, snapshot);
+    clearRateLimitReset();
     writeCache(username, live);
     return { data: live, status: 'live', warning: null };
   } catch (err) {
     if (snapshot) {
+      const resetTime = err.resetAt ? formatResetTime(err.resetAt) : '';
       const reason =
         err.code === 'RATE_LIMITED'
-          ? 'GitHub API rate limit reached — showing synced snapshot.'
-          : 'Live GitHub unreachable — showing synced snapshot.';
-      return { data: snapshot, status: 'snapshot', warning: reason };
+          ? resetTime
+            ? `Live refresh is rate limited until ${resetTime}. Showing synced snapshot.`
+            : 'Live refresh is rate limited right now. Showing synced snapshot.'
+          : 'Live GitHub is unreachable right now. Showing synced snapshot.';
+      return { data: snapshot, status: 'snapshot', warning: force ? reason : null };
     }
     throw err;
   }

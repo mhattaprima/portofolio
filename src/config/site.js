@@ -13,11 +13,13 @@ export const SITE_CONFIG = {
   // Optional max number of featured projects shown before "Show all repositories"
   featuredLimit: 7,
   // Repository names to hide from the portfolio UI (case-insensitive)
-  hiddenRepos: ['portofolio'],
-  // Client cache lifetime for GitHub API responses (minutes)
-  cacheTtlMinutes: 15,
+  hiddenRepos: [],
+  // Client cache lifetime for live GitHub API lookups (minutes)
+  cacheTtlMinutes: 360,
   // Factual fallback notes shown only while a repo's GitHub description is empty
   repoNotes: {
+    portofolio:
+      'Personal GitHub-synced developer portfolio built with Vite and vanilla JavaScript.',
     AutoPas:
       'Mobile workshop cashier app (Flutter, Supabase, WhatsApp wa.me) for Teaching Factory TKRO SMK Negeri Pasirian (Widya Margatama).',
     'archipelago-hatta':

@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
   schedule:
-    # Auto-sync GitHub repos, languages, and contribution heatmap daily at 00:00 UTC (07:00 WIB)
-    - cron: '0 0 * * *'
+    # Auto-sync GitHub repos, languages, and contribution heatmap every 6 hours (UTC)
+    - cron: '0 */6 * * *'
   workflow_dispatch:
 
 permissions:
